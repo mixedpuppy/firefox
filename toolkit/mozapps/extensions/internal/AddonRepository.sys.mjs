@@ -245,6 +245,37 @@ AddonSearchResult.prototype = {
   weeklyDownloads: null,
 
   /**
+   * The average number of daily users of the add-on
+   */
+  dailyUsers: null,
+
+  /**
+   * The AMO promoted groups the add-on is in, always as an array of
+   * { category, apps }. AMO itself returns either shape: an array in the
+   * current API, and a single object in the version
+   * extensions.getAddons.get.url points at today. Both are normalised to an
+   * array here so callers see one shape.
+   *
+   * The categories and the names AMO gives them are:
+   *
+   *   line         By Firefox
+   *   recommended  Recommended
+   *   spotlight    Spotlight
+   *   notable      Notable
+   *   strategic    Strategic
+   *
+   * A sixth value, badged, exists only as a search filter and stands for the
+   * categories AMO expects a client to present as reviewed by Mozilla,
+   * currently line and recommended.
+   *
+   * Which applications each promotion applies to is reported as AMO sends it,
+   * because deciding which of these matter is the caller's to make.
+   *
+   * https://mozilla.github.io/addons-server/topics/api/addons.html
+   */
+  promoted: null,
+
+  /**
    * The URL to the AMO detail page of this (listed) add-on
    */
   amoListingURL: null,
@@ -264,6 +295,11 @@ AddonSearchResult.prototype = {
    */
   updateDate: null,
 
+  /**
+   * The Date that the add-on was created on AMO
+   */
+  creationDate: null,
+
   toJSON() {
     let json = {};
 
@@ -280,7 +316,8 @@ AddonSearchResult.prototype = {
             break;
 
           case "updateDate":
-            json.updateDate = value ? value.getTime() : "";
+          case "creationDate":
+            json[property] = value ? value.getTime() : "";
             break;
 
           default:
@@ -442,12 +479,25 @@ export var AddonRepository = {
    *                   This function will be called once per page of results,
    *                   it should return an array of objects (the type depends
    *                   on the particular API being called of course).
+   * @param {object} [searchParams]
+   *                 Query parameters to add to the first request. Later pages
+   *                 are fetched from the URL the API returned, which already
+   *                 carries them.
    *
    * @returns Promise{array} An array of all the individual results from
    *                         the API call(s).
    */
-  _fetchPaged(pref, params, handler) {
-    const startURL = this._formatURLPref(pref, params);
+  _fetchPaged(pref, params, handler, searchParams = null) {
+    let startURL = this._formatURLPref(pref, params);
+
+    const extraParams = Object.entries(searchParams ?? {});
+    if (extraParams.length) {
+      const url = new URL(startURL);
+      for (const [name, value] of extraParams) {
+        url.searchParams.set(name, value);
+      }
+      startURL = url.href;
+    }
 
     let results = [];
     const fetchNextPage = url => {
@@ -506,15 +556,30 @@ export var AddonRepository = {
    *
    * @param  aIDs
    *         The array of ids to retrieve metadata for.
+   * @param  {object} [options]
+   *         Options controlling how the API returns the results.
+   * @param  {string} [options.sort]
+   *         Sort order, one of the values the AMO search API accepts, such as
+   *         "users", "rating" or "created".
+   * @param  {number} [options.pageSize]
+   *         Number of results per page. AMO caps this at 50.
    * @returns {Array<AddonSearchResult>}
    */
-  async getAddonsByIDs(aIDs) {
+  async getAddonsByIDs(aIDs, { sort, pageSize } = {}) {
     const idCheck = aIDs.map(id => {
       if (id.startsWith("rta:")) {
         return atob(id.split(":")[1]);
       }
       return id;
     });
+
+    const searchParams = {};
+    if (sort) {
+      searchParams.sort = sort;
+    }
+    if (pageSize) {
+      searchParams.page_size = pageSize;
+    }
 
     const addons = await this._fetchPaged(
       PREF_GETADDONS_BYIDS,
@@ -523,7 +588,8 @@ export var AddonRepository = {
         results
           .map(entry => this._parseAddon(entry))
           // Only return the add-ons corresponding the IDs passed to this method.
-          .filter(addon => idCheck.includes(addon.id))
+          .filter(addon => idCheck.includes(addon.id)),
+      searchParams
     );
 
     return addons;
@@ -734,6 +800,18 @@ export var AddonRepository = {
     addon.fullDescription = convertHTMLToPlainText(aEntry.description);
 
     addon.weeklyDownloads = aEntry.weekly_downloads;
+    addon.dailyUsers = aEntry.average_daily_users;
+    // extensions.getAddons.get.url points at v4, which AMO keeps frozen for
+    // consumers that need stability, and which returns a single promotion. v5
+    // returns an array and can express several, but its responses can change
+    // without warning. Handle both rather than assuming the pref's version.
+    if (Array.isArray(aEntry.promoted)) {
+      addon.promoted = aEntry.promoted;
+    } else if (aEntry.promoted) {
+      addon.promoted = [aEntry.promoted];
+    } else {
+      addon.promoted = [];
+    }
 
     switch (aEntry.type) {
       case "persona":
@@ -789,6 +867,9 @@ export var AddonRepository = {
     addon.reviewURL = aEntry.ratings_url;
     if (aEntry.last_updated) {
       addon.updateDate = new Date(aEntry.last_updated);
+    }
+    if (aEntry.created) {
+      addon.creationDate = new Date(aEntry.created);
     }
 
     addon.icons = aEntry.icons || {};
@@ -1143,7 +1224,8 @@ var AddonDatabase = {
             break;
 
           case "updateDate":
-            addon.updateDate = value ? new Date(value) : null;
+          case "creationDate":
+            addon[expectedProperty] = value ? new Date(value) : null;
             break;
 
           case "developers":

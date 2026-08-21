@@ -610,7 +610,12 @@ function do_check_addon(aActualAddon, aExpectedAddon, aProperties) {
         break;
 
       case "updateDate":
+      case "creationDate":
         Assert.equal(actualValue.getTime(), expectedValue.getTime());
+        break;
+
+      case "promoted":
+        Assert.deepEqual(actualValue, expectedValue);
         break;
 
       case "compatibilityOverrides":

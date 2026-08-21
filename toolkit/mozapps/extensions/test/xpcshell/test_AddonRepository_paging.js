@@ -31,7 +31,11 @@ add_task(async function test_paged_api() {
     response.write(JSON.stringify(EMPTY_RESPONSE));
   });
 
+  const queryStrings = [];
+
   testserver.registerPrefixHandler("/addons/", (request, response) => {
+    queryStrings.push(request.queryString);
+
     let [page] = /\d+/.exec(request.path);
     page = page ? parseInt(page, 10) : 0;
     page = Math.min(page, MAX_ADDON);
@@ -77,6 +81,7 @@ add_task(async function test_paged_api() {
   for (let i = 0; i <= MAX_ADDON; i++) {
     ids.push(id(i));
   }
+  queryStrings.length = 0;
   let addons = await AddonRepository.getAddonsByIDs(ids);
 
   equal(addons.length, MAX_ADDON + 1);
@@ -86,6 +91,30 @@ add_task(async function test_paged_api() {
     equal(addons[i].description, summary(i));
     equal(addons[i].fullDescription, description(i));
   }
+
+  deepEqual(
+    queryStrings,
+    new Array(MAX_ADDON + 1).fill(""),
+    "no options means no query parameters are added"
+  );
+
+  queryStrings.length = 0;
+  addons = await AddonRepository.getAddonsByIDs(ids, {
+    sort: "users",
+    pageSize: 50,
+  });
+
+  equal(addons.length, MAX_ADDON + 1);
+  equal(
+    queryStrings[0],
+    "sort=users&page_size=50",
+    "options are sent with the first request"
+  );
+  deepEqual(
+    queryStrings.slice(1),
+    new Array(MAX_ADDON).fill(""),
+    "later pages are fetched from the URL the API returned"
+  );
 
   await promiseShutdownManager();
 });

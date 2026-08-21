@@ -71,8 +71,10 @@ var ADDON_PROPERTIES = [
   "reviewURL",
   "weeklyDownloads",
   "dailyUsers",
+  "promoted",
   "sourceURI",
   "updateDate",
+  "creationDate",
   "amoListingURL",
 ];
 
@@ -118,8 +120,11 @@ var GET_RESULTS = [
     reviewCount: 1111,
     reviewURL: BASE_URL + "/review1.html",
     weeklyDownloads: 3333,
+    dailyUsers: 4444,
+    promoted: [{ category: "recommended", apps: ["firefox", "android"] }],
     sourceURI: BASE_URL + INSTALL_URL2,
     updateDate: new Date(1265033045000),
+    creationDate: new Date(1204287845000),
     amoListingURL:
       "https://addons.mozilla.org/en-US/firefox/addon/test1@tests.mozilla.org/",
   },
@@ -128,6 +133,7 @@ var GET_RESULTS = [
     type: "extension",
     version: "2.0",
     icons: {},
+    promoted: [{ category: "line", apps: ["firefox"] }],
     sourceURI: "http://example.com/addons/bleah.xpi",
   },
   {
@@ -135,6 +141,7 @@ var GET_RESULTS = [
     type: "theme",
     version: "1.4",
     icons: {},
+    promoted: [],
   },
 ];
 
