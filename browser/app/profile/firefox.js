@@ -2382,6 +2382,10 @@ pref("browser.smartwindow.mistralRelease", true);
 // Semantic distance threshold for Smart Window history search only.
 pref("places.semanticHistory.smartwindow.distanceThreshold", "0.6");
 
+// Smart Window: AI add-on search. Finds add-ons from a plain-language
+// description of what someone wants to do.
+pref("browser.smartwindow.addonSearch.enabled", false);
+
 // Smart Window: AITab
 pref("browser.smartwindow.aitab.enabled", false);
 // Base URL of the external AITab viewer used for development prototyping.

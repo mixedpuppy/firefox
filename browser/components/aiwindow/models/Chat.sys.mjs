@@ -30,6 +30,9 @@ import {
   SEARCH_THE_WEB_FAST_PREF,
   SEARCH_THE_WEB_TOOL_CONFIG_FAST,
   GET_SKILL,
+  FIND_ADDONS,
+  FIND_ADDONS_PREF,
+  FIND_ADDONS_TOOLS,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
 import { runSearchTheWeb } from "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs";
 
@@ -143,6 +146,7 @@ const FEATURE_GATED_HANDLERS = new Map([
   [WORLD_CUP_LIVE, toolFns.worldCupLive],
   [SEARCH_THE_WEB, runSearchTheWeb],
   [GENERATE_AITAB, toolFns.createAITab],
+  [FIND_ADDONS, toolFns.findAddons],
 ]);
 
 /**
@@ -160,7 +164,7 @@ const TOOLS_WITH_PENDING_ACTION_LOG = new Set([SEARCH_THE_WEB]);
  * @param {object[]} tools
  * @returns {object[]}
  */
-function filterFeatureGatedTools(tools) {
+export function filterFeatureGatedTools(tools) {
   let filtered = tools;
   if (!Services.prefs.getBoolPref(WORLD_CUP_PREF, false)) {
     filtered = filtered.filter(t => !WORLD_CUP_TOOLS.has(t.function?.name));
@@ -176,6 +180,9 @@ function filterFeatureGatedTools(tools) {
   }
   if (!Services.prefs.getBoolPref(AITAB_PREF, false)) {
     filtered = filtered.filter(t => !AITAB_TOOLS.has(t.function?.name));
+  }
+  if (!Services.prefs.getBoolPref(FIND_ADDONS_PREF, false)) {
+    filtered = filtered.filter(t => !FIND_ADDONS_TOOLS.has(t.function?.name));
   }
   return filtered;
 }

@@ -31,6 +31,10 @@ import {
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  promotedGroups:
+    "moz-src:///browser/components/aiwindow/models/addonsearch/AddonSearch.sys.mjs",
+  searchAddons:
+    "moz-src:///browser/components/aiwindow/models/addonsearch/AddonSearch.sys.mjs",
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
@@ -107,6 +111,7 @@ export const GET_SKILL = "get_skill";
 export const WORLD_CUP_MATCHES = "world_cup_matches";
 export const WORLD_CUP_LIVE = "world_cup_live";
 export const ADD_MEMORY = "add_memory";
+export const FIND_ADDONS = "find_addons";
 
 // Tools gated behind a feature pref. Filtered out of the model's tool list
 // in Chat.sys.mjs when the pref is off.
@@ -114,6 +119,8 @@ export const WORLD_CUP_TOOLS = new Set([WORLD_CUP_MATCHES, WORLD_CUP_LIVE]);
 export const WORLD_CUP_PREF = "browser.smartwindow.worldcup.enabled";
 export const AITAB_PREF = "browser.smartwindow.aitab.enabled";
 export const AITAB_TOOLS = new Set([GENERATE_AITAB]);
+export const FIND_ADDONS_PREF = "browser.smartwindow.addonSearch.enabled";
+export const FIND_ADDONS_TOOLS = new Set([FIND_ADDONS]);
 export const SEARCH_QUERY_ENDPOINT_PREF =
   "browser.smartwindow.searchQuery.endpointURL";
 export const SEARCH_QUERY_APIKEY_PREF =
@@ -137,6 +144,7 @@ export const TOOLS = [
   SEARCH_THE_WEB,
   GET_SKILL,
   GENERATE_AITAB,
+  FIND_ADDONS,
 ];
 
 export const RUN_SEARCH_VERBATIM_QUERY_DESCRIPTION =
@@ -527,6 +535,43 @@ export const toolsConfig = [
           },
         },
         required: ["name"],
+      },
+    },
+  },
+  // Left to itself the model answers some add-on questions from its own
+  // knowledge without calling this at all, so the description below both
+  // describes the tool and tells the model not to. That is a weak lever. The
+  // strong one is a line in the chat system prompt, which lives in the chat
+  // records of the ai-window-prompts collection, is owned by Smart Window and
+  // ships from the server, so it is a conversation with that team rather than
+  // something this file can settle. How often the tool is invoked when it
+  // should be is worth measuring for that reason.
+  {
+    type: "function",
+    function: {
+      name: FIND_ADDONS,
+      description:
+        "Find Firefox add-ons that give the browser a capability it does not " +
+        "have on its own. Use this when someone describes something they want " +
+        "to do that Firefox does not do natively, such as blocking ads, " +
+        "forcing dark mode on every site, or finding discount codes while " +
+        "shopping, or when they ask for an add-on recommendation outright. Do " +
+        "not use it for an add-on already under discussion, for how to install " +
+        "or configure one, or for questions about features Firefox already " +
+        "has. Every add-on you recommend must come from this tool. Do not name " +
+        "or suggest add-ons from your own knowledge, and do not answer an " +
+        "add-on request without calling it.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: {
+            type: "string",
+            description:
+              "What the person wants to do, in their own words. Pass the " +
+              "request as they phrased it rather than reducing it to keywords.",
+          },
+        },
+        required: ["query"],
       },
     },
   },
@@ -1548,6 +1593,55 @@ export async function manageTabs(
   );
 }
 
+// Ships with every result, including the empty ones. Left to itself the model
+// recommends add-ons it was never given and links to source repositories or to
+// nothing at all, and when a lookup fails it falls back to its own knowledge,
+// which is the worst of the three.
+const FIND_ADDONS_CONSTRAINT =
+  "Recommend only the add-ons listed here, never ones from your own " +
+  "knowledge. When you link to one, use the url given here and no other. If " +
+  "the list is empty, say none were found and recommend nothing.";
+
+/**
+ * Find add-ons matching a plain-language request.
+ *
+ * Returns plain data and says nothing about how to present it, beyond the
+ * constraint above. A failed lookup and a search that matched nothing look the
+ * same from here, deliberately, so neither becomes an opening to improvise;
+ * telling them apart is a job for telemetry rather than for the model.
+ *
+ * @param {object} toolParams
+ * @param {Conversation} conversation
+ * @returns {Promise<object>}
+ */
+async function findAddons(toolParams, conversation) {
+  let addons = [];
+  let commentary = "";
+
+  try {
+    ({ addons, commentary } = await lazy.searchAddons(toolParams?.query ?? ""));
+  } catch (error) {
+    lazy.console.error("find_addons failed", error);
+  }
+
+  conversation.addSeenUrls(
+    addons.map(addon => addon.amoListingURL).filter(Boolean)
+  );
+
+  return {
+    constraint: FIND_ADDONS_CONSTRAINT,
+    commentary,
+    addons: addons.map(addon => ({
+      name: addon.name,
+      summary: addon.description,
+      url: addon.amoListingURL,
+      daily_users: addon.dailyUsers,
+      rating: addon.averageRating,
+      mozilla_promoted_groups: lazy.promotedGroups(addon),
+    })),
+  };
+}
+
 export const toolFns = {
   getOpenTabs,
   searchBrowsingHistory,
@@ -1559,4 +1653,5 @@ export const toolFns = {
   manageTabs,
   addMemory,
   getSkill,
+  findAddons,
 };
