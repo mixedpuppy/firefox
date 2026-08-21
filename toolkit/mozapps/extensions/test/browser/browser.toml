@@ -191,6 +191,8 @@ skip-if = [
 
 ["browser_sidebar_restore_category.js"]
 
+["browser_sidebar_search_results_category.js"]
+
 ["browser_subframe_install.js"]
 
 ["browser_task_next_test.js"]

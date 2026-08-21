@@ -202,6 +202,11 @@ addon-category-recent-updates-title =
 addon-category-sitepermission = Site Permissions
 addon-category-sitepermission-title =
     .title = Site Permissions
+# Sidebar entry for the results of a search, shown once a search has put
+# results there.
+addon-category-search-results = Search results
+addon-category-search-results-title =
+    .title = Search results
 
 # String displayed in about:addons in the Site Permissions section
 # Variables:

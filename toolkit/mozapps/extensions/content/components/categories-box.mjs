@@ -118,10 +118,36 @@ const CATEGORIES = [
     // "View Recent Updates" action or pref-restored last view).
     defaultHidden: true,
   },
+  {
+    name: "search-results",
+    viewId: "addons://search-results/",
+    iconSrc: "chrome://global/skin/icons/search-textbox.svg",
+    l10nId: "addon-category-search-results",
+    titleL10nId: "addon-category-search-results-title",
+    // Appears the first time a search fills it and stays for the rest of the
+    // session. Nothing can reach the view unless the embedding application
+    // registers a search action, so without one it is never shown.
+    defaultHidden: true,
+    // The view carries the query as its parameter, so its view id is never
+    // exactly the one above.
+    matchesAnyParam: true,
+  },
 ];
+
+// The type half of a view id, so "addons://list/extension" gives "list".
+function viewTypeOf(viewId) {
+  return viewId.split("/")[2];
+}
 
 const VIEW_ID_TO_NAME = new Map(CATEGORIES.map(c => [c.viewId, c.name]));
 const NAME_TO_VIEW_ID = new Map(CATEGORIES.map(c => [c.name, c.viewId]));
+// Categories whose view takes a parameter are matched on the view type alone.
+const VIEW_TYPE_TO_NAME = new Map(
+  CATEGORIES.filter(c => c.matchesAnyParam).map(c => [
+    viewTypeOf(c.viewId),
+    c.name,
+  ])
+);
 
 class CategoriesBox extends MozLitElement {
   static properties = {
@@ -334,14 +360,20 @@ class CategoriesBox extends MozLitElement {
   }
 
   #selectByViewId(viewId) {
-    const name = VIEW_ID_TO_NAME.get(viewId);
+    const exactName = VIEW_ID_TO_NAME.get(viewId);
+    const name = exactName ?? VIEW_TYPE_TO_NAME.get(viewTypeOf(viewId));
     if (name) {
       const hidden = new Set(this._hiddenCategories);
       hidden.delete(name);
       this._hiddenCategories = hidden;
       this._currentView = name;
-      // TODO: should this be actually a gViewController responsability?
-      Services.prefs.setStringPref(PREF_UI_LASTCATEGORY, viewId);
+      if (exactName) {
+        // Only views that stand on their own are worth reopening into. A view
+        // matched on its type carries a parameter, and restoring last week's
+        // search results is not what anyone wants from about:addons.
+        // TODO: should this be actually a gViewController responsability?
+        Services.prefs.setStringPref(PREF_UI_LASTCATEGORY, viewId);
+      }
     }
   }
 
