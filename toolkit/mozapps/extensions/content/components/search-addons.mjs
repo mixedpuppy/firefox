@@ -3,6 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { formatUTMParams, getBrowserElement } from "../aboutaddons-utils.mjs";
+import { setSearchResults } from "./search-results-list.mjs";
+import { loadView } from "../view-controller.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -132,15 +134,27 @@ class SearchAddons extends HTMLElement {
    *
    * @param {string} query
    */
-  search(query) {
+  async search(query) {
     if (query.length === 0) {
       return;
     }
-    if (this.#selectedAction) {
-      this.#selectedAction.search(query, window);
+    if (!this.#selectedAction) {
+      this.searchAddons(query);
       return;
     }
-    this.searchAddons(query);
+
+    // The action answers with add-ons; showing them is this page's business.
+    this.button.disabled = true;
+    let results = [];
+    try {
+      results = (await this.#selectedAction.search(query, window)) ?? [];
+    } catch (e) {
+      console.error("Search action failed", e);
+    } finally {
+      this.button.disabled = false;
+    }
+    setSearchResults(results);
+    loadView(`search-results/${encodeURIComponent(query)}`);
   }
 
   get value() {

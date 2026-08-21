@@ -202,6 +202,12 @@ addon-category-recent-updates-title =
 addon-category-sitepermission = Site Permissions
 addon-category-sitepermission-title =
     .title = Site Permissions
+# Heading of the search results view. The page header names its heading after
+# the view type, so this id has to match the view rather than the file's
+# addon- prefix.
+search-results-heading = Search results
+addon-search-results-empty = No add-ons matched that search.
+
 # Sidebar entry for the results of a search, shown once a search has put
 # results there.
 addon-category-search-results = Search results

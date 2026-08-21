@@ -14,6 +14,7 @@ import {
   isPending,
 } from "./aboutaddons-utils.mjs";
 import { gViewController, loadView } from "./view-controller.mjs";
+import { takeSearchResults } from "./components/search-results-list.mjs";
 
 const { AddonManager } = ChromeUtils.importESModule(
   "resource://gre/modules/AddonManager.sys.mjs"
@@ -189,6 +190,29 @@ gViewController.defineView("discover", async () => {
   discopane.render();
   await document.l10n.translateFragment(discopane);
   return discopane;
+});
+
+gViewController.defineView("search-results", async query => {
+  const frag = document.createDocumentFragment();
+
+  const results = takeSearchResults();
+  if (results?.length) {
+    const list = document.createElement("search-results-list");
+    frag.append(list);
+    await list.setResults(results);
+  } else {
+    // Either the search found nothing, or the view was reached without a
+    // search behind it, by going back to it for instance.
+    const empty = document.createElement("p");
+    document.l10n.setAttributes(empty, "addon-search-results-empty");
+    frag.append(empty);
+  }
+
+  await document.l10n.translateFragment(frag);
+
+  const view = document.createElement("div");
+  view.append(frag);
+  return view;
 });
 
 gViewController.defineView("shortcuts", async extensionId => {

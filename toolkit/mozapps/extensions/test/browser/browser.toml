@@ -138,6 +138,8 @@ https_first_disabled = true
 
 ["browser_html_search_bar.js"]
 
+["browser_html_search_results_view.js"]
+
 ["browser_html_sitepermission_addons.js"]
 
 ["browser_html_smartwindow_themes_notice.js"]
