@@ -817,12 +817,11 @@ export class DiscoAddonWrapper {
     this.sourceURI = repositoryAddon.sourceURI;
     this.creator = repositoryAddon.creator;
     this.averageRating = repositoryAddon.averageRating;
-
-    this.dailyUsers = details.addon.average_daily_users;
+    this.dailyUsers = repositoryAddon.dailyUsers;
+    this.amoListingUrl = repositoryAddon.amoListingURL;
 
     this.editorialDescription = details.description_text;
     this.iconURL = details.addon.icon_url;
-    this.amoListingUrl = details.addon.url;
 
     this.taarRecommended = details.is_recommendation;
   }
