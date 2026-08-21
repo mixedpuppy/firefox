@@ -5,6 +5,8 @@ run-if = [
 head = "head.js"
 firefox-appdir = "browser"
 
+["test_AddonSearch.js"]
+
 ["test_Chat.js"]
 
 ["test_ChatUtils.js"]
