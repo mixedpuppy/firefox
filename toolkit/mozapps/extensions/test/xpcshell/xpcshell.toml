@@ -10,6 +10,8 @@ support-files = [
   "../xpinstall/amosigned-sha1only.xpi",
 ]
 
+["test_AddonTaxonomyDump.js"]
+
 ["test_AMBrowserExtensionsImport.js"]
 run-if = [
   "os != 'android'", # Extension import is a desktop-only feature.

@@ -6,6 +6,7 @@
 :maxdepth: 1
 
 AMRemoteSettings-overview
+addon-taxonomy
 SystemAddons
 ```
 
