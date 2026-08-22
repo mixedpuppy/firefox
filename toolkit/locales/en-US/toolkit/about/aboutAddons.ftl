@@ -557,6 +557,9 @@ addons-heading-search-input =
 addons-heading-search-button =
     .title = Search addons.mozilla.org
     .aria-label = Search addons.mozilla.org
+# Shown in the menu of the search button when the application offers another
+# way of searching, alongside that other way's own label.
+addons-heading-search-amo = Search addons.mozilla.org
 
 addon-page-options-button =
     .title = Tools for all add-ons
