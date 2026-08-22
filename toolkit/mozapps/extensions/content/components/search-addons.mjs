@@ -46,6 +46,8 @@ class SearchAddons extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.input.removeEventListener("focusin", this);
+    this.input.removeEventListener("focusout", this);
     this.input.removeEventListener("keypress", this);
     this.button.removeEventListener("click", this);
     this.menu?.removeEventListener("click", this);
@@ -104,6 +106,8 @@ class SearchAddons extends HTMLElement {
     const selected = action?.id === id ? action : null;
     this.#selectedAction = selected;
 
+    this.#updateAccent(selected);
+
     // The button carries no visible text, so its name comes entirely from the
     // message's .title and .aria-label.
     document.l10n.setAttributes(
@@ -113,7 +117,47 @@ class SearchAddons extends HTMLElement {
     this.toggleAttribute("has-selected-action", !!selected);
   }
 
+  /**
+   * An action can decorate the bar while it is the selected one. Where the
+   * decoration goes, how much room it gets and when it is dropped are decided
+   * here; the action only says what it is.
+   *
+   * @param {object|null} action
+   */
+  async #updateAccent(action) {
+    if (this.accent) {
+      this.input.removeEventListener("focusin", this);
+      this.input.removeEventListener("focusout", this);
+      this.removeAttribute("focused");
+      this.accent.remove();
+      this.accent = null;
+    }
+    if (!action?.createAccent) {
+      return;
+    }
+
+    const accent = await action.createAccent(document);
+    // Selection can change while the accent is being built.
+    if (!accent || this.#selectedAction !== action) {
+      accent?.remove();
+      return;
+    }
+
+    this.accent = accent;
+    this.append(accent);
+    accent.referenceElement = this.input;
+
+    // The glow settles to its rest shape while someone is typing, which it
+    // reads from this attribute on its parent.
+    this.input.addEventListener("focusin", this);
+    this.input.addEventListener("focusout", this);
+  }
+
   handleEvent(e) {
+    if (e.type === "focusin" || e.type === "focusout") {
+      this.toggleAttribute("focused", e.type === "focusin");
+      return;
+    }
     if (e.type === "click" && e.currentTarget === this.menu) {
       const { action } = e.target.dataset;
       if (action) {

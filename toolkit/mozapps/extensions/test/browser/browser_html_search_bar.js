@@ -209,3 +209,66 @@ add_task(async function test_an_unavailable_action_is_not_offered() {
 
   await cleanUp(win);
 });
+
+add_task(async function test_an_action_can_decorate_the_bar() {
+  let asked = 0;
+  const { win, bar } = await loadSearchBar({
+    action: {
+      id: TEST_ACTION_ID,
+      l10nId: "test-search-action",
+      search: async () => [],
+      createAccent: doc => {
+        asked++;
+        return doc.createElement("span");
+      },
+    },
+  });
+
+  await TestUtils.waitForCondition(
+    () => bar.accent,
+    "waiting for the decoration"
+  );
+  is(asked, 1, "the action was asked for a decoration");
+  is(bar.accent.parentElement, bar, "and it was placed on the bar");
+  is(
+    bar.accent.referenceElement,
+    bar.input,
+    "pointed at the input it surrounds"
+  );
+  ok(bar.hasAttribute("has-selected-action"), "and the bar makes room for it");
+
+  bar.input.dispatchEvent(new win.FocusEvent("focusin", { bubbles: true }));
+  ok(bar.hasAttribute("focused"), "typing is signalled to the decoration");
+  bar.input.dispatchEvent(new win.FocusEvent("focusout", { bubbles: true }));
+  ok(!bar.hasAttribute("focused"), "and so is stopping");
+
+  menuItem(bar, "amo").click();
+  await TestUtils.waitForCondition(
+    () => !bar.accent,
+    "waiting for the decoration to go"
+  );
+  ok(
+    !bar.hasAttribute("focused"),
+    "and the bar stops signalling once it is gone"
+  );
+
+  await cleanUp(win);
+});
+
+add_task(async function test_an_action_need_not_decorate_anything() {
+  const { win, bar } = await loadSearchBar({
+    action: {
+      id: TEST_ACTION_ID,
+      l10nId: "test-search-action",
+      search: async () => [],
+    },
+  });
+
+  is(
+    bar.accent,
+    undefined,
+    "no decoration is invented for an action without one"
+  );
+
+  await cleanUp(win);
+});

@@ -68,9 +68,39 @@ async function openSidebarWith(chromeWin, query, commentary) {
   await lazy.AIWindowUI.openSidebar(chromeWin, conversation);
 }
 
+// Smart Window's smartbar glow, reused to mark the search bar as being in AI
+// mode. It is a content custom element, so it has to be defined in the
+// about:addons document rather than in this module's global.
+const GLOW_URL =
+  "chrome://browser/content/aiwindow/components/smartwindow-smartbar-glow.mjs";
+const GLOW_TAG = "smartwindow-smartbar-glow";
+
 const searchAction = {
   id: ACTION_ID,
   l10nId: ACTION_L10N_ID,
+
+  // Prototype shortcut, resolve differently before this ships.
+  //
+  // Loading a browser/ component into about:addons by appending a script tag
+  // to someone else's document is not a mechanism, it is a way through. The
+  // in-tree precedent for getting browser code into a toolkit page is a chrome
+  // override, as browser/base/jar.mn does for license.html, and that is
+  // probably where this should end up.
+  async createAccent(document) {
+    if (!document.querySelector(`script[src="${GLOW_URL}"]`)) {
+      const script = document.createElement("script");
+      script.type = "module";
+      script.src = GLOW_URL;
+      document.head.append(script);
+    }
+    try {
+      await document.defaultView.customElements.whenDefined(GLOW_TAG);
+    } catch (e) {
+      lazy.console.error("The smartbar glow did not load", e);
+      return null;
+    }
+    return document.createElement(GLOW_TAG);
+  },
 
   // Prototype shortcut, resolve differently before this ships.
   //

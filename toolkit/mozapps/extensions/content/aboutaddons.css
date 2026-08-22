@@ -92,6 +92,19 @@ search-addons {
   > moz-button {
     margin-inline-start: var(--space-xsmall);
   }
+
+  /* An action can decorate the bar while it is selected. The decoration is
+   * positioned against this element and drawn outside it, so it needs a
+   * positioned parent and room around the bar to paint into.
+   *
+   * Prototype shortcut, resolve differently before this ships: the room is a
+   * fixed 24px because that is what the decoration we have insets itself by.
+   * The Add-ons Manager should be telling the decoration how much room it has,
+   * not matching a number chosen elsewhere. */
+  &[has-selected-action] {
+    position: relative;
+    margin: 24px;
+  }
 }
 
 .search-label {

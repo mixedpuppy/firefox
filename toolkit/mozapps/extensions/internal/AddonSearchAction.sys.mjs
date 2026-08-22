@@ -25,6 +25,11 @@
  * @property {(window: Window) => boolean} [isAvailable]
  *   Whether the action can run in this window, asked each time it matters.
  *   Omit it if the action is always available.
+ * @property {(document: Document) => Promise<Element|null>} [createAccent]
+ *   Optionally answers with an element to decorate the search bar with while
+ *   this action is selected. The Add-ons Manager decides whether to ask, where
+ *   it goes, what space it gets and when it is dropped; the embedder decides
+ *   only what the thing is.
  * @property {(query: string, window: Window) => Promise<object[]>} search
  *   Runs the search and answers with the add-ons to show, as
  *   AddonSearchResult objects. How they look and where they are shown is the
