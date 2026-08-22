@@ -7,5 +7,6 @@ with Files("**"):
 
 MOZ_SRC_FILES += [
     "AddonSearch.sys.mjs",
+    "Integration.sys.mjs",
     "Prompts.sys.mjs",
 ]

@@ -32,6 +32,8 @@ const PREF_FIRSTRUN_HAS_COMPLETED = "browser.smartwindow.firstrun.hasCompleted";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  registerAddonSearchAction:
+    "moz-src:///browser/components/aiwindow/models/addonsearch/Integration.sys.mjs",
   getAllModelsData:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   AIWindowTabStatesManager:
@@ -150,6 +152,7 @@ export const AIWindow = {
     lazy.SmartWindowTelemetry.init();
     lazy.getAllModelsData(); // loads model data into cache for about:preferences
     lazy.NimbusFeatures.smartWindow.onUpdate(this.onNimbusUpdate);
+    lazy.registerAddonSearchAction();
     this._initialized = true;
     this._updateSwitcherWidgetRegistration();
   },

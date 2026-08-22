@@ -571,6 +571,11 @@ addons-heading-search-button =
 # Shown in the menu of the search button when the application offers another
 # way of searching, alongside that other way's own label.
 addons-heading-search-amo = Search addons.mozilla.org
+# Label for searching for add-ons by describing what you want in your own
+# words, offered when the application provides it.
+addons-heading-search-ai = Ask AI
+    .title = Ask AI to find add-ons
+    .aria-label = Ask AI to find add-ons
 
 addon-page-options-button =
     .title = Tools for all add-ons
