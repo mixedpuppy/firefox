@@ -340,6 +340,30 @@ theme-preview {
   outline-width: 1px;
 }
 
+.disco-addon-name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xsmall);
+
+  /* The badge carries its own trailing margin for the layouts it was written
+   * for. In this row the gap does that job. */
+  > .addon-badge {
+    margin-inline-end: 0;
+  }
+}
+
+.addon-listing-link {
+  display: inline-flex;
+  align-items: center;
+
+  > img {
+    width: 16px;
+    height: 16px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
 .addon-badge {
   display: inline-block;
   margin-inline-end: 8px;

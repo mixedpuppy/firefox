@@ -207,6 +207,11 @@ addon-category-sitepermission-title =
 # addon- prefix.
 search-results-heading = Search results
 addon-search-results-empty = No add-ons matched that search.
+# Icon link on a search result, opening the add-on's page on
+# addons.mozilla.org in a new tab.
+addon-search-result-listing-link =
+    .title = View this add-on on addons.mozilla.org
+    .aria-label = View this add-on on addons.mozilla.org
 
 # Sidebar entry for the results of a search, shown once a search has put
 # results there.

@@ -48,10 +48,11 @@ add_setup(async function () {
   ]);
 });
 
-function searchResult(id, name) {
+function searchResult(id, name, promoted = []) {
   return {
     id,
     name,
+    promoted,
     type: "extension",
     description: `What ${name} does`,
     creator: { name: "A Developer", url: "http://example.com/author" },
@@ -197,6 +198,85 @@ add_task(async function test_the_sidebar_follows_the_results() {
   ok(
     AboutAddonsTestUtils.isCategoryButtonSelected(win, "search-results"),
     "and is selected while the results are showing"
+  );
+
+  await cleanUp(win);
+});
+
+add_task(async function test_a_card_says_what_mozilla_says() {
+  const { win } = await searchWith([
+    searchResult(NOT_INSTALLED_ID, "Recommended One", [
+      { category: "recommended", apps: ["firefox"] },
+    ]),
+    searchResult(INSTALLED_ID, "Plain One"),
+  ]);
+
+  const [recommended, plain] = win.document.querySelectorAll(
+    "recommended-addon-card"
+  );
+
+  ok(
+    recommended.querySelector(".addon-badge-recommended"),
+    "a recommended add-on carries the badge about:addons uses elsewhere"
+  );
+  ok(
+    !plain.querySelector(".addon-badge"),
+    "an add-on in no promoted group carries none"
+  );
+
+  await cleanUp(win);
+});
+
+add_task(async function test_a_card_links_to_the_listing() {
+  const { win } = await searchWith([
+    searchResult(NOT_INSTALLED_ID, "Not Installed"),
+  ]);
+
+  const link = win.document.querySelector(
+    "recommended-addon-card .addon-listing-link"
+  );
+  ok(link, "a card links to the add-on's page");
+  ok(
+    link.href.includes(`/addon/${NOT_INSTALLED_ID}/`),
+    "at its listing rather than anywhere else"
+  );
+  is(link.target, "_blank", "opening in a new tab");
+  is(
+    link.getAttribute("data-l10n-id"),
+    "addon-search-result-listing-link",
+    "and it is named, since it is an icon on its own"
+  );
+
+  await cleanUp(win);
+});
+
+add_task(async function test_the_author_links_to_the_author() {
+  const { win } = await searchWith([
+    searchResult(NOT_INSTALLED_ID, "Not Installed"),
+  ]);
+
+  const author = win.document.querySelector(
+    "recommended-addon-card .disco-addon-author a"
+  );
+  ok(
+    author.href.includes("/author"),
+    "the author's name goes to the author, not to the add-on, now that the " +
+      "card has a link of its own to the add-on"
+  );
+
+  await cleanUp(win);
+});
+
+add_task(async function test_a_spotlight_add_on_is_unbadged() {
+  const { win } = await searchWith([
+    searchResult(NOT_INSTALLED_ID, "Spotlit", [
+      { category: "spotlight", apps: ["firefox"] },
+    ]),
+  ]);
+
+  ok(
+    !win.document.querySelector("recommended-addon-card .addon-badge"),
+    "there is no spotlight badge anywhere in the tree to show"
   );
 
   await cleanUp(win);

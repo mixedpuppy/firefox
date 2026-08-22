@@ -2,7 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AddonManagerListenerHandler } from "../aboutaddons-utils.mjs";
+import {
+  AddonManagerListenerHandler,
+  formatUTMParams,
+} from "../aboutaddons-utils.mjs";
 
 const { AddonManager } = ChromeUtils.importESModule(
   "resource://gre/modules/AddonManager.sys.mjs"
@@ -61,6 +64,90 @@ function toCardAddon(result) {
   };
 }
 
+// The promoted groups about:addons has a badge for. There is no badge for
+// spotlight anywhere in the tree, so a spotlight add-on shows unbadged.
+const PROMOTED_BADGES = new Map([
+  [
+    "recommended",
+    {
+      className: "addon-badge-recommended",
+      l10nId: "addon-badge-recommended4",
+    },
+  ],
+  ["line", { className: "addon-badge-line", l10nId: "addon-badge-line4" }],
+]);
+
+/**
+ * Add what Mozilla says about an add-on, and a way to go and read about it.
+ *
+ * recommended-addon-card replaces the name container that carries badges, so
+ * neither it nor the discovery pane has ever shown them, and the only link to
+ * AMO it offers is hidden on the author's name. Done here rather than in the
+ * card so that the discovery pane is left exactly as it is.
+ *
+ * @param {Element} card
+ * @param {object} result An AddonSearchResult.
+ */
+function decorateName(card, result) {
+  // The card puts the name above the author, with the install buttons as
+  // siblings of both, so anything appended to the container lands past the
+  // buttons. Badges belong beside the name, as they are on AMO and on an
+  // installed add-on, so the name moves into a row of its own.
+  const name = card.querySelector(".disco-addon-name");
+  if (!name) {
+    return;
+  }
+  const nameContainer = document.createElement("div");
+  nameContainer.className = "disco-addon-name-row";
+  name.replaceWith(nameContainer);
+  nameContainer.append(name);
+
+  // Not filtered by application: which promotions apply where is a judgement
+  // the caller makes, and naming an application here would put a browser
+  // assumption in the Add-ons Manager.
+  for (const promotion of result.promoted ?? []) {
+    const badge = PROMOTED_BADGES.get(promotion.category);
+    if (!badge) {
+      continue;
+    }
+    const el = document.createElement("a", { is: "moz-support-link" });
+    el.className = `addon-badge ${badge.className}`;
+    el.setAttribute("support-page", "add-on-badges");
+    el.setAttribute("utm-content", "promoted-addon-badge");
+    document.l10n.setAttributes(el, badge.l10nId);
+    nameContainer.append(el);
+  }
+
+  // The card points the author's name at the add-on's listing, deliberately,
+  // because that was the only link it had. Now that the icon above goes there,
+  // two links to one place is worse than one link each to two: point the
+  // author at the author.
+  const author = card.querySelector(".disco-addon-author a");
+  if (author && result.creator?.url) {
+    author.href = formatUTMParams(
+      "addons-manager-search-result",
+      result.creator.url
+    );
+  }
+
+  if (!result.amoListingURL) {
+    return;
+  }
+  const link = document.createElement("a");
+  link.className = "addon-listing-link";
+  link.href = formatUTMParams(
+    "addons-manager-search-result",
+    result.amoListingURL
+  );
+  link.target = "_blank";
+  document.l10n.setAttributes(link, "addon-search-result-listing-link");
+  const icon = document.createElement("img");
+  icon.src = "chrome://global/skin/icons/open-in-new.svg";
+  icon.alt = "";
+  link.append(icon);
+  nameContainer.append(link);
+}
+
 class SearchResultsList extends HTMLElement {
   connectedCallback() {
     AddonManagerListenerHandler.addListener(this);
@@ -80,6 +167,7 @@ class SearchResultsList extends HTMLElement {
     for (const result of results) {
       const card = document.createElement("recommended-addon-card");
       card.setDiscoAddon(toCardAddon(result));
+      decorateName(card, result);
       frag.append(card);
     }
     this.append(frag);
