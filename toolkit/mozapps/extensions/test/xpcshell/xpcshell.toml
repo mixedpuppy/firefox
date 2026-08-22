@@ -10,6 +10,8 @@ support-files = [
   "../xpinstall/amosigned-sha1only.xpi",
 ]
 
+["test_AddonSearchAction.js"]
+
 ["test_AddonTaxonomy.js"]
 
 ["test_AddonTaxonomyDump.js"]
